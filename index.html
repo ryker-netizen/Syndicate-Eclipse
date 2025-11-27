@@ -5,100 +5,79 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>SYSTEM CRITICAL FAILURE</title>
     <style>
-        /* ========================================================= */
-        /* CSS СТИЛИ (РЕЖИМ BIOS)   */
-        /* ========================================================= */
-
-        /* Общие стили для всего экрана */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
         body {
             background-color: #000; 
-            margin: 0;
-            overflow: hidden; 
+            padding: 10px;
+            min-height: 100vh;
             display: flex;
             justify-content: center;
-            align-items: center;
-            height: 100vh;
+            align-items: flex-start;
             font-family: 'Consolas', 'Courier New', monospace; 
             color: #aaaaaa; 
             transition: background-color 0.5s ease-in-out; 
             text-shadow: 0 0 4px rgba(170, 170, 170, 0.5); 
         }
         
-        /* Фон BIOS */
         .bios-background {
             background-color: #0000aa !important; 
             color: #ffffff !important; 
             text-shadow: none !important;
         }
 
-        /* Контейнер всего экрана BIOS */
         #bios-screen {
             background-color: #0000aa; 
-            /* 🔥 ИСПРАВЛЕНО: Увеличенная ширина для горизонтального режима */
-            width: 90%; 
-            height: 65vh;
-            border: 3px solid #777; 
-            padding: 5px; 
-            box-sizing: border-box;
+            width: 95%;
+            max-width: 400px;
+            height: 300px;
+            border: 2px solid #777; 
+            padding: 6px; 
             opacity: 0;
             transition: opacity 1s;
-            position: relative;
-            
             display: flex;
             flex-direction: column;
             justify-content: space-between;
+            margin-top: 10px;
         }
 
-        /* Медиа-запрос для очень узких экранов (смартфоны вертикально) */
-        @media (max-width: 600px) {
-            #bios-screen {
-                width: 95%;
-                height: 80vh;
-            }
-        }
-
-        /* Стиль для заголовка */
         #bios-title {
             text-align: center;
-            font-size: 1.8em;
-            margin-bottom: 5px; 
+            font-size: 0.9em;
+            margin-bottom: 3px; 
             color: #ffff55; 
             flex-shrink: 0; 
         }
 
-        /* Стиль для секции с прокруткой (Логи) */
         #code-lines {
-            font-size: 1em;
-            line-height: 1.4;
+            font-size: 0.6em;
+            line-height: 1.1;
             flex-grow: 1; 
             overflow: hidden; 
             white-space: pre-wrap;
-            padding: 3px 0;
+            padding: 2px 0;
             border-top: 1px solid #777;
         }
 
-        /* Стиль для финальной строки ошибки внутри лога */
         .console-error {
             color: #ff0000 !important; 
             font-weight: bold;
             text-shadow: none !important;
         }
 
-        /* Подвал BIOS (F-кнопки и Anomaly) */
         #bios-footer {
-            position: static; 
             border-top: 1px solid #777;
-            padding-top: 3px; 
-            font-size: 1em;
+            padding-top: 2px; 
+            font-size: 0.6em;
             display: flex;
             justify-content: space-between;
             flex-shrink: 0; 
         }
         
-        /* ========================================================= */
-        /* НОВАЯ КРИТИЧЕСКАЯ ОШИБКА НА ВЕСЬ ЭКРАН                    */
-        /* ========================================================= */
-
         #critical-error {
             position: fixed;
             top: 0;
@@ -112,13 +91,34 @@
             justify-content: center;
             align-items: center;
             text-align: center;
-            font-size: 5em; 
+            font-size: 2em;
             font-weight: bold;
             z-index: 50; 
             text-shadow: 0 0 10px rgba(255, 0, 0, 0.5); 
         }
+
+        /* СЕКРЕТНАЯ КНОПКА ПЕРЕЗАПУСКА */
+        #restart-btn {
+            position: fixed;
+            bottom: 10px;
+            right: 10px;
+            width: 40px;
+            height: 40px;
+            background: rgba(0, 0, 170, 0.3);
+            border: 1px solid #777;
+            color: white;
+            cursor: pointer;
+            opacity: 0.3;
+            transition: opacity 0.3s;
+            z-index: 1000;
+            border-radius: 3px;
+            font-size: 1.2em;
+        }
+
+        #restart-btn:hover {
+            opacity: 0.8;
+        }
         
-        /* --- АНИМАЦИИ ГЛИТЧЕЙ (остаются глобальными) --- */
         @keyframes intense-glitch {
             0% { transform: translate(0); }
             30% { transform: translate(-2px, 2px); color: #ff0000; } 
@@ -162,7 +162,6 @@
             animation: blink-critical 0.5s step-end infinite; 
         }
 
-        /* ЭФФЕКТЫ СТАРОГО МОНИТОРА (CRT) */
         #scan-lines {
             position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: 100; pointer-events: none;
             background: repeating-linear-gradient(
@@ -179,29 +178,22 @@
             opacity: 0.5;
             position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: 99; pointer-events: none;
         }
-
     </style>
 </head>
 <body>
-
     <div id="bios-screen">
-        <div id="bios-title">
-            ECLIPSE SYNDICATE - BIOS SETUP UTILITY
-        </div>
-        
-        <div id="code-lines">
-            </div>
-
+        <div id="bios-title">ECLIPSE SYNDICATE - BIOS SETUP UTILITY</div>
+        <div id="code-lines"></div>
         <div id="bios-footer">
             <span>F1: HELP | ESC: EXIT | F10: SAVE & EXIT</span>
             <div id="anomaly-message" style="display:none;"></div>
         </div>
     </div>
     
-    <div id="critical-error" class="blink-fast">
-        ACCESS DETACHED!
-    </div>
+    <div id="critical-error" class="blink-fast">ANOMALY DETECTED!</div>
 
+    <!-- СЕКРЕТНАЯ КНОПКА ПЕРЕЗАПУСКА -->
+    <button id="restart-btn" title="Перезапуск">⟳</button>
 
     <div id="scan-lines"></div>
     <div id="crt-overlay"></div>
@@ -210,16 +202,25 @@
         const body = document.body;
         const biosScreen = document.getElementById('bios-screen');
         const codeLinesContainer = document.getElementById('code-lines');
-        const criticalError = document.getElementById('critical-error'); 
+        const criticalError = document.getElementById('critical-error');
+        const restartBtn = document.getElementById('restart-btn');
         
-        const POST_DURATION = 12000; 
-        const MAX_LINES = 100;
-        const LINE_DURATION = 250; 
-        const ERROR_LINE_INDEX = MAX_LINES - 1;
-        const GLITCH_DURATION = 1500; 
+        const MAX_LINES = 99; /* 99 СТРОК! */
+        const LINE_DURATION = 150; /* ЧУТЬ БЫСТРЕЕ ДЛЯ 99 СТРОК */
+        const ERROR_LINE_INDEX = 99; /* 100-Я СТРОКА - ОШИБКА */
+        const GLITCH_DURATION = 1500;
+
+        let animationInterval;
 
         function startBiosSequence() {
-            
+            // Сброс состояний
+            body.classList.remove('bios-background', 'shake-active', 'flicker-active');
+            biosScreen.style.display = 'flex';
+            biosScreen.style.opacity = '0';
+            criticalError.style.display = 'none';
+            codeLinesContainer.innerHTML = '';
+            codeLinesContainer.classList.remove('glitch-active');
+
             setTimeout(() => {
                 body.classList.add('bios-background');
             }, 50); 
@@ -228,28 +229,23 @@
                 biosScreen.style.opacity = 1;
                 startLineGeneration();
             }, 1000); 
-
         }
 
         function startLineGeneration() {
             let currentLine = 0;
 
             function generateLine() {
-                if (currentLine >= MAX_LINES) {
-                    clearInterval(interval);
+                if (currentLine > MAX_LINES) { /* ОСТАНАВЛИВАЕМСЯ НА 100 */
+                    clearInterval(animationInterval);
                     
-                    // 1. АКТИВАЦИЯ ГЛОБАЛЬНОГО ЭКШЕНА 
                     body.classList.add('shake-active', 'flicker-active'); 
                     codeLinesContainer.classList.add('glitch-active');
 
-                    // 2. ДЕАКТИВАЦИЯ ЭКШЕНА И ПЕРЕХОД
                     setTimeout(() => {
                         body.classList.remove('shake-active', 'flicker-active');
                         codeLinesContainer.classList.remove('glitch-active');
-                        
                         setTimeout(showCriticalError, 100); 
                     }, GLITCH_DURATION); 
-                    
                     return;
                 }
 
@@ -273,21 +269,29 @@
                 newLine.textContent = textContent;
                 codeLinesContainer.appendChild(newLine);
                 codeLinesContainer.scrollTop = codeLinesContainer.scrollHeight;
-                
                 currentLine++;
             }
 
-            const interval = setInterval(generateLine, LINE_DURATION);
+            // Очищаем предыдущий интервал если есть
+            if (animationInterval) {
+                clearInterval(animationInterval);
+            }
+            
+            animationInterval = setInterval(generateLine, LINE_DURATION);
         }
-
 
         function showCriticalError() {
             biosScreen.style.display = 'none';
             criticalError.style.display = 'flex'; 
         }
 
+        // ОБРАБОТЧИК КНОПКИ ПЕРЕЗАПУСКА
+        restartBtn.addEventListener('click', function() {
+            startBiosSequence();
+        });
+
+        // Запуск при загрузке
         window.onload = startBiosSequence;
     </script>
-
 </body>
 </html>
