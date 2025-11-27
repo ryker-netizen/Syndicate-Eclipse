@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SYSTEM CRITICAL FAILURE</title>
+    <style>
+        /* ========================================================= */
+        /* CSS СТИЛИ (РЕЖИМ BIOS)   */
+        /* ========================================================= */
+
+        /* Общие стили для всего экрана */
+        body {
+            background-color: #000; 
+            margin: 0;
+            overflow: hidden; 
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            font-family: 'Consolas', 'Courier New', monospace; 
+            color: #aaaaaa; 
+            transition: background-color 0.5s ease-in-out; 
+            text-shadow: 0 0 4px rgba(170, 170, 170, 0.5); 
+        }
+        
+        /* Фон BIOS */
+        .bios-background {
+            background-color: #0000aa !important; 
+            color: #ffffff !important; 
+            text-shadow: none !important;
+        }
+
+        /* Контейнер всего экрана BIOS */
+        #bios-screen {
+            background-color: #0000aa; 
+            /* 🔥 ИСПРАВЛЕНО: Увеличенная ширина для горизонтального режима */
+            width: 90%; 
+            height: 65vh;
+            border: 3px solid #777; 
+            padding: 5px; 
+            box-sizing: border-box;
+            opacity: 0;
+            transition: opacity 1s;
+            position: relative;
+            
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+
+        /* Медиа-запрос для очень узких экранов (смартфоны вертикально) */
+        @media (max-width: 600px) {
+            #bios-screen {
+                width: 95%;
+                height: 80vh;
+            }
+        }
+
+        /* Стиль для заголовка */
+        #bios-title {
+            text-align: center;
+            font-size: 1.8em;
+            margin-bottom: 5px; 
+            color: #ffff55; 
+            flex-shrink: 0; 
+        }
+
+        /* Стиль для секции с прокруткой (Логи) */
+        #code-lines {
+            font-size: 1em;
+            line-height: 1.4;
+            flex-grow: 1; 
+            overflow: hidden; 
+            white-space: pre-wrap;
+            padding: 3px 0;
+            border-top: 1px solid #777;
+        }
+
+        /* Стиль для финальной строки ошибки внутри лога */
+        .console-error {
+            color: #ff0000 !important; 
+            font-weight: bold;
+            text-shadow: none !important;
+        }
+
+        /* Подвал BIOS (F-кнопки и Anomaly) */
+        #bios-footer {
+            position: static; 
+            border-top: 1px solid #777;
+            padding-top: 3px; 
+            font-size: 1em;
+            display: flex;
+            justify-content: space-between;
+            flex-shrink: 0; 
+        }
+        
+        /* ========================================================= */
+        /* НОВАЯ КРИТИЧЕСКАЯ ОШИБКА НА ВЕСЬ ЭКРАН                    */
+        /* ========================================================= */
+
+        #critical-error {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100vh;
+            background-color: #0000aa; 
+            color: #ff0000; 
+            display: none; 
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            font-size: 5em; 
+            font-weight: bold;
+            z-index: 50; 
+            text-shadow: 0 0 10px rgba(255, 0, 0, 0.5); 
+        }
+        
+        /* --- АНИМАЦИИ ГЛИТЧЕЙ (остаются глобальными) --- */
+        @keyframes intense-glitch {
+            0% { transform: translate(0); }
+            30% { transform: translate(-2px, 2px); color: #ff0000; } 
+            60% { transform: translate(2px, -2px); color: #0000ff; }
+            90% { transform: translate(-1px, 1px); color: #ffffff; }
+            100% { transform: translate(0); }
+        }
+
+        .glitch-active {
+            animation: intense-glitch 0.05s infinite step-end;
+        }
+        
+        @keyframes screen-shake {
+            0%, 100% { transform: translate(0, 0); }
+            25% { transform: translate(-3px, -3px); } 
+            50% { transform: translate(3px, 3px); }
+            75% { transform: translate(-3px, 3px); }
+        }
+
+        .shake-active {
+            animation: screen-shake 0.1s infinite;
+        }
+        
+        @keyframes color-flicker {
+            0%, 100% { background-color: #0000aa; color: #ffffff; }
+            25% { background-color: #ff0000; color: #ffff00; }
+            50% { background-color: #000000; color: #00ff00; }
+            75% { background-color: #0000ff; color: #ff0000; }
+        }
+
+        .flicker-active {
+            animation: color-flicker 0.2s infinite step-end; 
+        }
+        
+        @keyframes blink-critical {
+            0%, 49% { opacity: 1; }
+            50%, 100% { opacity: 0.2; } 
+        }
+
+        .blink-fast {
+            animation: blink-critical 0.5s step-end infinite; 
+        }
+
+        /* ЭФФЕКТЫ СТАРОГО МОНИТОРА (CRT) */
+        #scan-lines {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: 100; pointer-events: none;
+            background: repeating-linear-gradient(
+                0deg,
+                rgba(0, 0, 0, 0.15),
+                rgba(0, 0, 0, 0.25) 1px,
+                transparent 1px,
+                transparent 2px
+            );
+        }
+
+        #crt-overlay {
+            box-shadow: inset 0 0 100px rgba(100, 100, 255, 0.1);
+            opacity: 0.5;
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: 99; pointer-events: none;
+        }
+
+    </style>
+</head>
+<body>
+
+    <div id="bios-screen">
+        <div id="bios-title">
+            ECLIPSE SYNDICATE - BIOS SETUP UTILITY
+        </div>
+        
+        <div id="code-lines">
+            </div>
+
+        <div id="bios-footer">
+            <span>F1: HELP | ESC: EXIT | F10: SAVE & EXIT</span>
+            <div id="anomaly-message" style="display:none;"></div>
+        </div>
+    </div>
+    
+    <div id="critical-error" class="blink-fast">
+        ACCESS DETACHED!
+    </div>
+
+
+    <div id="scan-lines"></div>
+    <div id="crt-overlay"></div>
+
+    <script>
+        const body = document.body;
+        const biosScreen = document.getElementById('bios-screen');
+        const codeLinesContainer = document.getElementById('code-lines');
+        const criticalError = document.getElementById('critical-error'); 
+        
+        const POST_DURATION = 12000; 
+        const MAX_LINES = 100;
+        const LINE_DURATION = 250; 
+        const ERROR_LINE_INDEX = MAX_LINES - 1;
+        const GLITCH_DURATION = 1500; 
+
+        function startBiosSequence() {
+            
+            setTimeout(() => {
+                body.classList.add('bios-background');
+            }, 50); 
+            
+            setTimeout(() => {
+                biosScreen.style.opacity = 1;
+                startLineGeneration();
+            }, 1000); 
+
+        }
+
+        function startLineGeneration() {
+            let currentLine = 0;
+
+            function generateLine() {
+                if (currentLine >= MAX_LINES) {
+                    clearInterval(interval);
+                    
+                    // 1. АКТИВАЦИЯ ГЛОБАЛЬНОГО ЭКШЕНА 
+                    body.classList.add('shake-active', 'flicker-active'); 
+                    codeLinesContainer.classList.add('glitch-active');
+
+                    // 2. ДЕАКТИВАЦИЯ ЭКШЕНА И ПЕРЕХОД
+                    setTimeout(() => {
+                        body.classList.remove('shake-active', 'flicker-active');
+                        codeLinesContainer.classList.remove('glitch-active');
+                        
+                        setTimeout(showCriticalError, 100); 
+                    }, GLITCH_DURATION); 
+                    
+                    return;
+                }
+
+                const newLine = document.createElement('div');
+                let textContent;
+
+                if (currentLine < 5) {
+                    textContent = `Processor: Intel(R) Xeon(R) CPU E5-2690 @ 2.90GHz... OK`;
+                } else if (currentLine < 15) {
+                    textContent = `Checking NVRAM... DONE. Serial Port 0x3F8/IRQ4... OK`;
+                } else if (currentLine === ERROR_LINE_INDEX) {
+                    textContent = `[${currentLine}] SCAN_RTL_04 - KRNL ACCESS CHECK: [403] ACCESS DENIED`;
+                    newLine.classList.add('console-error'); 
+                } else {
+                    const randomHex = Math.random().toString(16).substring(2, 8).toUpperCase();
+                    const moduleName = ['DRV_NET', 'MOD_USB', 'SYS_CACHE', 'RTL_IO', 'VGA_INIT'][Math.floor(Math.random() * 5)];
+                    const randomStatus = Math.random() < 0.9 ? 'INIT OK' : 'LOADED';
+                    textContent = `[${randomHex}] ${moduleName} - ${currentLine}: ${randomStatus}`;
+                }
+
+                newLine.textContent = textContent;
+                codeLinesContainer.appendChild(newLine);
+                codeLinesContainer.scrollTop = codeLinesContainer.scrollHeight;
+                
+                currentLine++;
+            }
+
+            const interval = setInterval(generateLine, LINE_DURATION);
+        }
+
+
+        function showCriticalError() {
+            biosScreen.style.display = 'none';
+            criticalError.style.display = 'flex'; 
+        }
+
+        window.onload = startBiosSequence;
+    </script>
+
+</body>
+</html>
